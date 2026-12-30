@@ -19,7 +19,9 @@ static NSString *GTAVIMPKey(Class cls, SEL selector) {
 static IMP GTAVOriginalIMP(id object, SEL selector) {
     Class cls = object_getClass(object);
     while (cls) {
-        IMP imp = (IMP)[gOriginalPresentIMPs[GTAVIMPKey(cls, selector)] pointerValue];
+        NSValue *stored = gOriginalPresentIMPs[GTAVIMPKey(cls, selector)];
+        IMP imp = NULL;
+        if (stored) { [stored getValue:&imp]; }
         if (imp) return imp;
         cls = class_getSuperclass(cls);
     }
@@ -56,7 +58,7 @@ static void GTAVInstallMetalPresentProbe(void) {
             if (method_getName(method) != selector) continue;
             IMP original = method_getImplementation(method);
             if (!original) continue;
-            gOriginalPresentIMPs[GTAVIMPKey(cls, selector)] = [NSValue valueWithPointer:original];
+            gOriginalPresentIMPs[GTAVIMPKey(cls, selector)] = [NSValue value:&original withObjCType:@encode(IMP)];
             method_setImplementation(method, (IMP)GTAVPresentDrawableHook);
             installed++;
         }
