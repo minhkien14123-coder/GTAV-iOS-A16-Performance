@@ -12,33 +12,29 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      THEOS: ${{ github.workspace }}/theos
+      CI: "true"
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install Theos dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang perl make git xz-utils ldid libplist-utils libplist-dev
+          sudo apt-get install -y bash curl sudo build-essential fakeroot rsync perl zip git libxml2 libtinfo6
 
-      - name: Install Theos
+      - name: Install Theos with official Linux toolchain and iOS SDK
         run: |
-          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
+          test -x "$THEOS/toolchain/linux/iphone/bin/ldid" || find "$THEOS" -type f -name ldid -print
 
-      - name: Install iOS SDK
+      - name: Build tweak package
         run: |
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
-          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
-          mkdir -p "$HOME/theos/sdks"
-          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
-
-      - name: Build tweak
-        run: |
-          export THEOS="$HOME/theos"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$THEOS/bin:$PATH"
           make clean
           make package FINALPACKAGE=1
 
