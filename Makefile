@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = GTAVPerfProbe
 GTAVPerfProbe_FILES = Tweak.xm
 GTAVPerfProbe_CFLAGS = -fobjc-arc
-GTAVPerfProbe_FRAMEWORKS = Foundation
+GTAVPerfProbe_FRAMEWORKS = Foundation QuartzCore
 GTAVPerfProbe_LIBRARIES =
 
 include $(THEOS_MAKE_PATH)/tweak.mk
