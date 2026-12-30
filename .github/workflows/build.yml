@@ -39,12 +39,17 @@ jobs:
 
       - name: Verify dylib
         run: |
-          find .theos -type f -name "*.dylib" -print
-          test -n "$(find .theos -type f -name '*.dylib' -print -quit)"
+          test -f .theos/obj/debug/GTAVPerfProbe.dylib
+          test -f .theos/obj/debug/arm64/GTAVPerfProbe.dylib
+          test -f .theos/obj/debug/arm64e/GTAVPerfProbe.dylib
+          file .theos/obj/debug/GTAVPerfProbe.dylib
 
       - name: Upload dylib artifact
         uses: actions/upload-artifact@v4
         with:
           name: GTAV-A16-Dylib
-          path: .theos/**/*.dylib
+          path: |
+            .theos/obj/debug/GTAVPerfProbe.dylib
+            .theos/obj/debug/arm64/GTAVPerfProbe.dylib
+            .theos/obj/debug/arm64e/GTAVPerfProbe.dylib
           if-no-files-found: error
