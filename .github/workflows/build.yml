@@ -30,24 +30,21 @@ jobs:
         run: |
           bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
           test -x "$THEOS/toolchain/linux/iphone/bin/clang"
-          test -x "$THEOS/toolchain/linux/iphone/bin/ldid" || find "$THEOS" -type f -name ldid -print
 
-      - name: Build tweak package
+      - name: Compile tweak dylib
         run: |
           export PATH="$THEOS/toolchain/linux/iphone/bin:$THEOS/bin:$PATH"
           make clean
-          make package FINALPACKAGE=1
+          make
 
-      - name: Verify build outputs
+      - name: Verify dylib
         run: |
-          find .theos packages -type f \( -name "*.dylib" -o -name "*.deb" \) -print
+          find .theos -type f -name "*.dylib" -print
           test -n "$(find .theos -type f -name '*.dylib' -print -quit)"
 
-      - name: Upload build artifacts
+      - name: Upload dylib artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GTAV-A16-Build
-          path: |
-            .theos/obj/**/*.dylib
-            packages/*.deb
+          name: GTAV-A16-Dylib
+          path: .theos/**/*.dylib
           if-no-files-found: error
