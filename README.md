@@ -1,36 +1,28 @@
 # GTA V iOS A16 Performance Probe
 
-A minimal Theos tweak scaffold for an iPhone 14 Pro Max (A16). It logs when the library is loaded and records the initial iOS thermal state.
+A Theos diagnostic tweak scaffold for an iPhone 14 Pro Max (A16).
+
+## What it records
+
+- Dylib load event, process name and PID.
+- A five-second CADisplayLink callback-rate sample.
+- Process resident memory (MB).
+- iOS thermal state.
+- Log file: `$HOME/Documents/GTAVPerfProbe.log` inside the process app container.
 
 ## Important limitations
 
-- This is a **diagnostic starter**, not an FPS booster.
-- It does not change GTA V graphics, resolution, Metal rendering, frame pacing, or game memory.
-- A standalone `.dylib` will not load merely because it is copied onto the phone. The target app must be configured to load it, and the IPA must be packaged and signed appropriately.
-- ESign signs/installs an IPA; it does not inject a dylib into an IPA by itself.
-- Do not expect a 15 FPS game to reach 20–30 FPS from this probe.
+- This is a diagnostic monitor, **not an FPS booster**.
+- The CADisplayLink callback rate is only a run-loop/display callback proxy. It is not a guaranteed count of GTA V frames actually presented by Metal.
+- It does not hook or modify GTA V's Metal renderer, graphics settings, resolution, game memory, ENB, SSR or MetalFX.
+- It does not lower any graphics setting.
+- A standalone `.dylib` will not load merely because it is copied onto the phone. The target app must be configured to load it, and the IPA must be packaged and signed appropriately. ESign does not inject an arbitrary dylib by itself.
+- Do not expect this monitor alone to improve FPS or guarantee 20–30 FPS.
 
-## Build on macOS/Linux with Theos
+## Build
 
-Install Theos and its iOS toolchain, then place this repository in a Theos project directory.
+The GitHub Actions workflow builds the dylib and uploads universal, arm64 and arm64e outputs as an artifact.
 
-```sh
-make clean
-make
-```
+## Next step
 
-The built library is normally under:
-
-```
-.theos/obj/GTAVPerfProbe.dylib
-```
-
-To build a Debian package (not an IPA):
-
-```sh
-make package
-```
-
-## Next step for actual optimization
-
-A real optimization requires profiling the game and identifying the bottleneck (GPU, CPU, thermal throttling, memory pressure, or frame pacing). This starter intentionally avoids unsupported/private game hooks and does not claim to improve FPS.
+Use measurements from an actual GTA V session and profile the BlackPort renderer to identify the GPU, CPU, thermal, memory or frame-pacing bottleneck before implementing graphics hooks. Do not guess private function addresses or modify unknown render passes.
