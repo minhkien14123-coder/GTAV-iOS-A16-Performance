@@ -1,4 +1,3 @@
-
 name: Build GTAV A16
 
 on:
@@ -7,32 +6,52 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang perl make git xz-utils ldid libplist-utils libplist-dev
+
       - name: Install Theos
         run: |
           git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+
+      - name: Install iOS SDK
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$HOME/theos/sdks"
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
 
       - name: Build tweak
         run: |
           export THEOS="$HOME/theos"
           make clean
-          make
+          make package FINALPACKAGE=1
 
-      - name: Find output
+      - name: Verify build outputs
         run: |
-          find .theos -type f \( -name "*.dylib" -o -name "*.deb" \)
+          find .theos packages -type f \( -name "*.dylib" -o -name "*.deb" \) -print
+          test -n "$(find .theos -type f -name '*.dylib' -print -quit)"
 
-      - name: Upload build
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: GTAV-A16-Build
-          path: .theos/obj/**/*.dylib
+          path: |
+            .theos/obj/**/*.dylib
+            packages/*.deb
           if-no-files-found: error
