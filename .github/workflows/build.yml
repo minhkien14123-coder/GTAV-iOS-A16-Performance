@@ -1,31 +1,38 @@
 
-name: Build GTA V iOS Tweak
+name: Build GTAV A16
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-14
+
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Install Theos
         run: |
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
-      - name: Build
+      - name: Build tweak
         run: |
           export THEOS="$HOME/theos"
           make clean
           make
 
-      - name: Upload dylib
+      - name: Find output
+        run: |
+          find .theos -type f \( -name "*.dylib" -o -name "*.deb" \)
+
+      - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: GTAVPerfProbe
+          name: GTAV-A16-Build
           path: .theos/obj/**/*.dylib
+          if-no-files-found: error
